@@ -31,7 +31,7 @@ const stored=localStorage.getItem('study-planner-v1');
 let state=stored?JSON.parse(stored):{tasks:defaultTasks,schedules:[],sleep:'23:00',wake:'08:00'};
 let currentUser=null;
 const subjectName=id=>subjects.find(s=>s.id===id)?.name||'أخرى';
-function persist(){localStorage.setItem('study-planner-v1',JSON.stringify(state));render();}
+function persist(){localStorage.setItem('study-planner-v1',JSON.stringify(state));render();if(currentUser)syncCloud();}
 function completed(id){return state.tasks.filter(t=>t.subject===id&&t.done).length;}
 function render(){
 const total=state.tasks.length,done=state.tasks.filter(t=>t.done).length,pct=total?Math.round(done/total*100):0;
