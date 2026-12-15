@@ -1,72 +1,49 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { Capacitor } from 'https://esm.sh/@capacitor/core';
 const SUPABASE_URL='https://nhyvlirknltrieuvaobb.supabase.co';
 const SUPABASE_KEY='sb_publishable_W_uuAHSZuHlkiQnjRTDpfQ_f32IGWT-';
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const subjects=[
-{id:'graphic',name:'جرافيك',total:7,duration:120,target:'2026-12-28',priority:'عالية'},
-{id:'arabic',name:'عربي',total:12,duration:120,target:'2027-01-11',priority:'عالية'},
-{id:'programming',name:'برمجة',total:14,duration:90,target:'2027-01-15',priority:'عالية'},
-{id:'english',name:'إنجليزي',total:34,duration:120,target:null,priority:'عادية'},
-{id:'history',name:'تاريخ',total:12,duration:90,target:null,priority:'عادية'}
+{id:'graphic',name:'Graphic Design',total:7,duration:120,target:'Dec 28, 2026',kind:'lectures'},
+{id:'arabic',name:'Arabic',total:12,duration:120,target:'Jan 11, 2027',kind:'lectures'},
+{id:'programming',name:'Programming',total:14,duration:90,target:'Jan 15, 2027',kind:'lessons'},
+{id:'english',name:'English',total:34,duration:120,target:'Flexible',kind:'lectures'},
+{id:'history',name:'History',total:12,duration:90,target:'Flexible',kind:'lessons'}
 ];
-const defaultTasks=[];
-for(const s of subjects){for(let i=1;i<=s.total;i++){let date=s.id==='graphic'?new Date(2026,11,19+Math.floor((i-1)*9/6)):s.id==='arabic'?new Date(2026,11,19+Math.floor((i-1)*23/11)):s.id==='programming'?new Date(2026,11,20+Math.floor((i-1)*26/13)):null;defaultTasks.push({id:s.id+'-'+i,title:s.name+' - '+(s.id==='programming'?'الدرس ':'المحاضرة ')+i,subject:s.id,date:date?date.toISOString().slice(0,10):'',duration:s.duration,priority:s.priority==='عالية'?'high':'medium',done:false});}}
-const recurring=[
-{day:'السبت',time:'10:00–13:00',title:'إنجليزي',note:'مسودة للتأكيد'},
-{day:'السبت',time:'16:00–18:00',title:'برمجة',note:'مسودة للتأكيد'},
-{day:'السبت',time:'20:00–22:00',title:'جرافيك',note:'مسودة للتأكيد'},
-{day:'الأحد',time:'يُحدد لاحقًا',title:'عربي',note:'أدخل الوقت'},
-{day:'الاثنين',time:'10:00–13:30',title:'تاريخ',note:'مسودة للتأكيد'},
-{day:'الاثنين',time:'16:00–18:30',title:'عربي',note:'مسودة للتأكيد'},
-{day:'الاثنين',time:'20:00–22:00',title:'جرافيك',note:'مسودة للتأكيد'},
-{day:'الثلاثاء',time:'10:00–13:00',title:'إنجليزي',note:'مسودة للتأكيد'},
-{day:'الثلاثاء',time:'16:00–18:00',title:'برمجة',note:'مسودة للتأكيد'},
-{day:'الأربعاء',time:'يُحدد لاحقًا',title:'عربي',note:'أدخل الوقت'},
-{day:'الخميس',time:'10:00–13:30',title:'تاريخ',note:'مسودة للتأكيد'},
-{day:'الجمعة',time:'16:00–18:30',title:'عربي',note:'مسودة للتأكيد'}
-];
-const stored=localStorage.getItem('study-planner-v1');
-let state=stored?JSON.parse(stored):{tasks:defaultTasks,schedules:[],sleep:'23:00',wake:'08:00'};
-let currentUser=null;
-const subjectName=id=>subjects.find(s=>s.id===id)?.name||'أخرى';
+const dateAt=(start,span,index,total)=>new Date(Date.UTC(2026,11,start+Math.round(index*span/Math.max(1,total-1)))).toISOString().slice(0,10);
+function makeDefaults(){const tasks=[];for(const s of subjects){for(let i=1;i<=s.total;i++){let date='';if(s.id==='graphic')date=dateAt(19,9,i-1,s.total);if(s.id==='arabic')date=dateAt(19,23,i-1,s.total);if(s.id==='programming')date=dateAt(20,26,i-1,s.total);if(s.id==='english')date=dateAt(19,27,i-1,s.total);if(s.id==='history')date=dateAt(19,27,i-1,s.total);tasks.push({id:s.id+'-'+i,title:s.name+' — '+(s.kind==='lessons'?'Lesson ':'Lecture ')+i,subject:s.id,date,duration:s.duration,done:false});}}return tasks;}
+const defaultTasks=makeDefaults();
+let state;try{state=JSON.parse(localStorage.getItem('study-planner-v1')||'null')}catch{}
+if(!state||!Array.isArray(state.tasks)||!state.tasks.length)state={tasks:defaultTasks};
+state.tasks=state.tasks.map(t=>{const s=subjects.find(x=>x.id===t.subject);if(!s)return t;const n=String(t.title||'').match(/(\\d+)\\s*$/)?.[1]||'';const oldDone=!!t.done;return {...t,title:s.name+' — '+(s.kind==='lessons'?'Lesson ':'Lecture ')+n,done:oldDone,duration:t.duration||s.duration};});
+for(const s of subjects){const present=state.tasks.filter(t=>t.subject===s.id);for(let i=present.length+1;i<=s.total;i++){const d=defaultTasks.find(t=>t.id===s.id+'-'+i);if(d)state.tasks.push(d);}}
+let currentUser=null,activeFilter='all',searchTerm='';
+const completed=id=>state.tasks.filter(t=>t.subject===id&&t.done).length;
 function persist(){localStorage.setItem('study-planner-v1',JSON.stringify(state));render();if(currentUser)syncCloud();}
-function completed(id){return state.tasks.filter(t=>t.subject===id&&t.done).length;}
 function render(){
 const total=state.tasks.length,done=state.tasks.filter(t=>t.done).length,pct=total?Math.round(done/total*100):0;
 $('overallPct').textContent=pct+'%';$('overallRing').style.setProperty('--progress',pct+'%');
-$('todayLine').textContent=new Intl.DateTimeFormat('ar-EG',{weekday:'long',day:'numeric',month:'long'}).format(new Date());
-$('todayDate').textContent=new Date().toLocaleDateString('ar-EG');
-$('stats').innerHTML=subjects.map(s=>'<div class="stat"><strong>'+completed(s.id)+'/'+s.total+'</strong><span>'+s.name+'</span></div>').join('');
-$('goals').innerHTML=subjects.slice(0,3).map(s=>'<div class="goal"><div class="rowline"><b>'+s.name+'</b><span class="muted">'+completed(s.id)+' من '+s.total+' · '+(s.target?new Date(s.target+'T12:00:00').toLocaleDateString('ar-EG'):'مرن')+'</span></div><div class="bar"><i style="width:'+Math.round(completed(s.id)/s.total*100)+'%"></i></div></div>').join('');
-const today=new Date().toISOString().slice(0,10);$('todayTasks').innerHTML=taskMarkup(state.tasks.filter(t=>t.date===today));
-$('subjectList').innerHTML=subjects.map(s=>'<div class="panel subject"><div class="rowline"><div><b>'+s.name+'</b><div class="muted">'+s.total+' '+(s.id==='programming'?'درس':'محاضرة')+' · '+s.duration+' دقيقة لكل واحدة</div></div><span class="pill">'+completed(s.id)+' / '+s.total+'</span></div><div class="bar"><i style="width:'+Math.round(completed(s.id)/s.total*100)+'%"></i></div><div class="muted">الهدف: '+(s.target?new Date(s.target+'T12:00:00').toLocaleDateString('ar-EG'):'على مهلك')+'</div></div>').join('');
-const date=$('dayPicker').value||today;$('dayPicker').value=date;
-const list=[...state.tasks.filter(t=>t.date===date),...state.schedules.filter(t=>t.date===date)];
-$('dayList').innerHTML=list.length?list.map(t=>'<div class="task"><div class="task-main"><b>'+t.title+'</b><div class="muted">'+(t.time||'')+' · '+t.duration+' دقيقة</div></div>'+(t.subject?'<span class="pill">'+subjectName(t.subject)+'</span>':'')+'</div>').join(''):'<div class="empty">مفيش مهام مسجلة لليوم ده.</div>';
-$('recurring').innerHTML=recurring.map((r,i)=>'<div class="rowline task"><div class="task-main"><b>'+r.day+' · '+r.title+'</b><div class="muted">'+r.time+' — '+r.note+'</div></div><button data-edit-rec="'+i+'" aria-label="تعديل">✎</button></div>').join('');
-$('sleepTime').value=state.sleep;$('wakeTime').value=state.wake;
+$('todayLine').textContent='Today is '+new Intl.DateTimeFormat('en-US',{weekday:'long',month:'long',day:'numeric'}).format(new Date());
+$('summary').innerHTML=subjects.map(s=>'<div class="stat"><strong>'+completed(s.id)+'/'+state.tasks.filter(t=>t.subject===s.id).length+'</strong><span>'+s.name+'</span></div>').join('');
+$('filters').innerHTML=[['all','All subjects'],...subjects.map(s=>[s.id,s.name])].map(([id,name])=>'<button class="filter '+(activeFilter===id?'active':'')+'" data-filter="'+id+'">'+name+'</button>').join('');
+const visible=subjects.filter(s=>activeFilter==='all'||activeFilter===s.id);
+$('subjectList').innerHTML=visible.map(s=>{const tasks=state.tasks.filter(t=>t.subject===s.id&&((t.title+' '+s.name).toLowerCase().includes(searchTerm)));const count=state.tasks.filter(t=>t.subject===s.id).length;const doneCount=completed(s.id);return '<section class="subject-card"><div class="subject-head"><div><div class="subject-name">'+s.name+'</div><div class="subject-meta">'+count+' '+s.kind+' · '+s.duration+' min each · Target: '+s.target+'</div></div><div class="subject-progress"><b>'+doneCount+' / '+count+'</b><div class="bar"><i style="width:'+(count?doneCount/count*100:0)+'%"></i></div></div></div><div class="task-list">'+(tasks.length?tasks.map(t=>'<div class="task '+(t.done?'done':'')+'"><input type="checkbox" data-done="'+t.id+'" '+(t.done?'checked':'')+' aria-label="Mark '+t.title+' complete"><div class="task-main"><div class="task-title">'+escapeHtml(t.title)+'</div><div class="task-meta">'+(t.date?formatDate(t.date):'No date set')+' · '+t.duration+' min</div></div><div class="task-actions"><button data-edit="'+t.id+'" aria-label="Edit task">✎</button></div></div>').join(''):'<div class="empty">No matching lectures.</div>')+'</div></section>';}).join('');
 }
-function taskMarkup(tasks){return tasks.length?tasks.map(t=>'<div class="task '+(t.done?'done':'')+'"><input type="checkbox" data-done="'+t.id+'" '+(t.done?'checked':'')+'><div class="task-main"><b>'+t.title+'</b><div class="muted">'+subjectName(t.subject)+' · '+t.duration+' دقيقة</div></div><button data-edit="'+t.id+'">✎</button></div>').join(''):'<div class="empty">مفيش مهام لليوم. خُد وقتك أو أضف مهمة جديدة.</div>'}
-function showView(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!==id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.view===id));}
-document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
-function openTask(t){$('taskId').value=t?.id||'';$('taskTitle').value=t?.title||'';$('taskSubject').value=t?.subject||'arabic';$('taskDate').value=t?.date||new Date().toISOString().slice(0,10);$('taskDuration').value=t?.duration||120;$('taskPriority').value=t?.priority||'medium';$('taskDialog').showModal();}
+function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function formatDate(v){const [y,m,d]=v.split('-').map(Number);return new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric'}).format(new Date(y,m-1,d));}
+function openTask(t){$('dialogTitle').textContent=t?'Edit task':'Add a task';$('taskId').value=t?.id||'';$('taskTitle').value=t?.title||'';$('taskSubject').value=t?.subject||'english';$('taskDate').value=t?.date||'2026-12-19';$('taskDuration').value=t?.duration||120;$('deleteTask').style.display=t?'inline-block':'none';$('taskDialog').showModal();}
 $('taskSubject').innerHTML=subjects.map(s=>'<option value="'+s.id+'">'+s.name+'</option>').join('');
-$('addTask').onclick=()=>openTask();$('taskForm').addEventListener('submit',e=>{if(e.submitter?.value==='cancel')return;e.preventDefault();const id=$('taskId').value||crypto.randomUUID();const t={id,title:$('taskTitle').value,subject:$('taskSubject').value,date:$('taskDate').value,duration:+$('taskDuration').value,priority:$('taskPriority').value,done:state.tasks.find(x=>x.id===id)?.done||false};const i=state.tasks.findIndex(x=>x.id===id);if(i>=0)state.tasks[i]=t;else state.tasks.push(t);$('taskDialog').close();persist();});
+$('addTask').onclick=()=>openTask();
+$('taskForm').addEventListener('submit',e=>{if(e.submitter?.value==='cancel')return;e.preventDefault();const id=$('taskId').value||crypto.randomUUID();const task={id,title:$('taskTitle').value.trim(),subject:$('taskSubject').value,date:$('taskDate').value,duration:+$('taskDuration').value,done:state.tasks.find(t=>t.id===id)?.done||false};const i=state.tasks.findIndex(t=>t.id===id);if(i>=0)state.tasks[i]=task;else state.tasks.push(task);$('taskDialog').close();persist();});
+$('deleteTask').onclick=()=>{const id=$('taskId').value;if(id&&confirm('Delete this task?')){state.tasks=state.tasks.filter(t=>t.id!==id);$('taskDialog').close();persist();}};
 document.addEventListener('change',e=>{if(e.target.dataset.done){const t=state.tasks.find(x=>x.id===e.target.dataset.done);if(t){t.done=e.target.checked;persist();}}});
-document.addEventListener('click',e=>{const edit=e.target.closest('[data-edit]');if(edit)openTask(state.tasks.find(t=>t.id===edit.dataset.edit));const rec=e.target.closest('[data-edit-rec]');if(rec){const r=recurring[+rec.dataset.editRec];const value=prompt('عدّل موعد '+r.day+' - '+r.title,r.time);if(value!==null){r.time=value;r.note='تم التعديل محليًا';render();}}});
-$('dayPicker').addEventListener('change',render);
-$('addSchedule').onclick=()=>{$('scheduleDate').value=$('dayPicker').value||new Date().toISOString().slice(0,10);$('scheduleDialog').showModal();};
-$('scheduleForm').addEventListener('submit',e=>{if(e.submitter?.value==='cancel')return;e.preventDefault();state.schedules.push({title:$('scheduleTitle').value,date:$('scheduleDate').value,time:$('scheduleTime').value,duration:+$('scheduleDuration').value});$('scheduleDialog').close();persist();});
-$('savePrefs').onclick=()=>{state.sleep=$('sleepTime').value;state.wake=$('wakeTime').value;persist();alert('تم حفظ إعدادات النوم.');};
+document.addEventListener('click',e=>{const f=e.target.closest('[data-filter]');if(f){activeFilter=f.dataset.filter;render();}const edit=e.target.closest('[data-edit]');if(edit)openTask(state.tasks.find(t=>t.id===edit.dataset.edit));});
+$('search').addEventListener('input',e=>{searchTerm=e.target.value.toLowerCase().trim();render();$('search').focus();});
+async function syncCloud(){if(!currentUser)return;const {error}=await supabase.from('study_plans').upsert({user_id:currentUser.id,plan:state},{onConflict:'user_id'});$('syncStatus').textContent=error?'Cloud save failed: '+error.message:'Cloud sync is on — your latest changes are saved.';}
+$('signIn').onclick=async()=>{const email=$('email').value,password=$('password').value;if(!email||password.length<6){alert('Enter a valid email and a password with at least 6 characters.');return;}let res=await supabase.auth.signInWithPassword({email,password});if(res.error?.message?.includes('Invalid login'))res=await supabase.auth.signUp({email,password});if(res.error){$('syncStatus').textContent=res.error.message;return;}currentUser=res.data.user;if(currentUser){const {data}=await supabase.from('study_plans').select('plan').eq('user_id',currentUser.id).maybeSingle();if(data?.plan)state=data.plan;else await syncCloud();localStorage.setItem('study-planner-v1',JSON.stringify(state));render();$('syncStatus').textContent='Signed in. Your plan is synced.';}};
+$('signOut').onclick=async()=>{await supabase.auth.signOut();currentUser=null;$('syncStatus').textContent='Signed out. Your plan remains saved on this device.';};
 $('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='study-planner-backup.json';a.click();URL.revokeObjectURL(a.href);};
-$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data.tasks))throw Error();state={...state,...data};persist();alert('تم استيراد النسخة.');}catch{alert('ملف النسخة غير صالح.');}};
-$('resetBtn').onclick=()=>{if(confirm('متأكد إنك عايز ترجع الخطة من البداية؟')){state={tasks:defaultTasks,schedules:[],sleep:'23:00',wake:'08:00'};persist();}};
-async function syncCloud(){if(!currentUser)return;const {error}=await supabase.from('study_plans').upsert({user_id:currentUser.id,plan:state},{onConflict:'user_id'});$('syncStatus').textContent=error?'تعذر الحفظ السحابي: '+error.message:'متصل — آخر حفظ سحابي الآن.';}
-$('signIn').onclick=async()=>{const email=$('email').value,password=$('password').value;if(!email||password.length<6){alert('اكتب بريدًا صحيحًا وكلمة مرور 6 أحرف على الأقل.');return;}let res=await supabase.auth.signInWithPassword({email,password});if(res.error?.message?.includes('Invalid login'))res=await supabase.auth.signUp({email,password});if(res.error){$('syncStatus').textContent=res.error.message;return;}currentUser=res.data.user;if(currentUser){const {data}=await supabase.from('study_plans').select('plan').eq('user_id',currentUser.id).maybeSingle();if(data?.plan)state=data.plan;else await syncCloud();persist();$('syncStatus').textContent='تم تسجيل الدخول والمزامنة.';}};
-$('signOut').onclick=async()=>{await supabase.auth.signOut();currentUser=null;$('syncStatus').textContent='تم تسجيل الخروج. بيانات هذا الجهاز محفوظة.';};
-supabase.auth.getSession().then(async({data})=>{currentUser=data.session?.user||null;if(currentUser){const {data:row}=await supabase.from('study_plans').select('plan').eq('user_id',currentUser.id).maybeSingle();if(row?.plan)state=row.plan;persist();$('syncStatus').textContent='المزامنة مفعّلة.';}});
-window.addEventListener('beforeunload',()=>{if(currentUser)syncCloud();});
+$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data.tasks))throw Error();state=data;persist();$('syncStatus').textContent='Backup imported.';}catch{$('syncStatus').textContent='This backup file is not valid.';}};
+supabase.auth.getSession().then(async({data})=>{currentUser=data.session?.user||null;if(currentUser){const {data:row}=await supabase.from('study_plans').select('plan').eq('user_id',currentUser.id).maybeSingle();if(row?.plan)state=row.plan;localStorage.setItem('study-planner-v1',JSON.stringify(state));render();$('syncStatus').textContent='Cloud sync is active.';}});
 render();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('/sw.js').catch(()=>{});
