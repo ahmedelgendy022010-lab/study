@@ -15,7 +15,7 @@ function makeDefaults(){const tasks=[];for(const s of subjects){for(let i=1;i<=s
 const defaultTasks=makeDefaults();
 let state;try{state=JSON.parse(localStorage.getItem('study-planner-v1')||'null')}catch{}
 if(!state||!Array.isArray(state.tasks)||!state.tasks.length)state={tasks:defaultTasks};
-state.tasks=state.tasks.map(t=>{const s=subjects.find(x=>x.id===t.subject);if(!s)return t;const n=String(t.title||'').match(/(\\d+)\\s*$/)?.[1]||'';const oldDone=!!t.done;return {...t,title:s.name+' — '+(s.kind==='lessons'?'Lesson ':'Lecture ')+n,done:oldDone,duration:t.duration||s.duration};});
+state.tasks=state.tasks.map(t=>{const s=subjects.find(x=>x.id===t.subject);if(!s)return t;const n=String(t.title||'').match(/(\d+)\s*$/)?.[1]||String(t.id||'').match(/(\d+)$/)?.[1]||'';const oldDone=!!t.done;return {...t,title:s.name+' — '+(s.kind==='lessons'?'Lesson ':'Lecture ')+n,done:oldDone,duration:t.duration||s.duration};});
 for(const s of subjects){const present=state.tasks.filter(t=>t.subject===s.id);for(let i=present.length+1;i<=s.total;i++){const d=defaultTasks.find(t=>t.id===s.id+'-'+i);if(d)state.tasks.push(d);}}
 let currentUser=null,activeFilter='all',searchTerm='';
 const completed=id=>state.tasks.filter(t=>t.subject===id&&t.done).length;
