@@ -1,34 +1,42 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b1020"><meta name="description" content="Study Planner - خطتك الدراسية">
+<meta name="theme-color" content="#0b1020"><meta name="description" content="Your complete Study Planner">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/styles.css">
-<title>Study Planner | خطتك الدراسية</title>
+<title>Study Planner</title>
 </head>
 <body>
 <div class="shell">
-<header class="top"><div><span class="eyebrow">PERSONAL STUDY OS</span><h1>Study Planner <span>✦</span></h1><p>خطتك، إنجازك، وتركيزك في مكان واحد</p></div><button id="settingsBtn" class="icon-btn" aria-label="الإعدادات">⚙</button></header>
-<section class="welcome panel"><div><span class="eyebrow">خطتك الحالية</span><h2>من 19 ديسمبر 2026 إلى 15 يناير 2027</h2><p id="todayLine"></p></div><div class="ring" id="overallRing"><strong id="overallPct">0%</strong><small>إنجازك</small></div></section>
-<nav class="tabs"><button class="tab active" data-view="overview">الرئيسية</button><button class="tab" data-view="schedule">الجدول</button><button class="tab" data-view="subjects">المواد</button><button class="tab" data-view="settings">الإعدادات</button></nav>
-<main>
-<section id="overview" class="view">
-<div class="section-head"><div><span class="eyebrow">YOUR PROGRESS</span><h2>ملخص التراكمات</h2></div><button class="primary" id="addTask">＋ مهمة</button></div>
-<div class="stats" id="stats"></div>
-<div class="panel block"><div class="section-head"><h3>أهداف الفترة</h3><span class="muted">19 ديسمبر — 15 يناير</span></div><div id="goals"></div></div>
-<div class="panel block"><div class="section-head"><h3>مهام اليوم</h3><span class="muted" id="todayDate"></span></div><div id="todayTasks"></div></div>
+<header class="top">
+  <div class="brand"><span class="eyebrow">YOUR PERSONAL STUDY SPACE</span><h1>Study Planner <span>✦</span></h1><p>Every lecture. Every task. One clear plan.</p></div>
+  <button id="addTask" class="primary add-top">＋ Add task</button>
+</header>
+<section class="hero panel">
+  <div><span class="eyebrow">YOUR STUDY PLAN</span><h2>December 19, 2026 — January 15, 2027</h2><p id="todayLine"></p></div>
+  <div class="progress-ring" id="overallRing"><strong id="overallPct">0%</strong><small>COMPLETED</small></div>
 </section>
-<section id="schedule" class="view hidden"><div class="section-head"><div><span class="eyebrow">CALENDAR</span><h2>الجدول اليومي</h2></div><button class="primary" id="addSchedule">＋ موعد</button></div><div class="panel block"><label for="dayPicker">اختار اليوم</label><input id="dayPicker" type="date" min="2026-12-19" max="2027-01-15"><div id="dayList"></div></div><div class="panel block"><h3>مواعيد الدروس الثابتة (مسودات قابلة للتعديل)</h3><p class="muted">أكد المواعيد الفعلية وعدّل أي وقت قبل الاعتماد عليه.</p><div id="recurring"></div></div></section>
-<section id="subjects" class="view hidden"><div class="section-head"><div><span class="eyebrow">BACKLOG</span><h2>كل المواد</h2></div></div><div id="subjectList"></div></section>
-<section id="settings" class="view hidden"><div class="section-head"><div><span class="eyebrow">PREFERENCES</span><h2>الإعدادات والحساب</h2></div></div>
-<div class="panel block"><h3>النوم والوقت</h3><div class="form-grid"><label>ميعاد النوم<input id="sleepTime" type="time" value="23:00"></label><label>ميعاد الاستيقاظ<input id="wakeTime" type="time" value="08:00"></label></div><button class="primary" id="savePrefs">حفظ الإعدادات</button></div>
-<div class="panel block"><h3>المزامنة السحابية</h3><p class="muted" id="syncStatus">البيانات محفوظة على هذا الجهاز.</p><div class="form-grid"><label>البريد الإلكتروني<input id="email" type="email" placeholder="you@example.com"></label><label>كلمة المرور<input id="password" type="password" placeholder="••••••••"></label></div><div class="actions"><button class="primary" id="signIn">دخول / إنشاء حساب</button><button class="ghost" id="signOut">تسجيل خروج</button></div></div>
-<div class="panel block"><h3>النسخ الاحتياطي</h3><div class="actions"><button class="ghost" id="exportBtn">تصدير نسخة</button><label class="file-btn">استيراد نسخة<input type="file" id="importFile" accept="application/json" hidden></label></div><button class="danger" id="resetBtn">إعادة ضبط الخطة</button></div>
+<section class="summary" id="summary"></section>
+<section class="toolbar">
+  <div><span class="eyebrow">YOUR COMPLETE BACKLOG</span><h2>All subjects & lectures</h2></div>
+  <input id="search" type="search" placeholder="Search lectures..." aria-label="Search lectures">
 </section>
-</main>
-<footer>صُمم للمذاكرة بذكاء <span>✦</span></footer>
+<nav class="filters" id="filters"></nav>
+<main id="subjectList"></main>
+<details class="cloud panel">
+  <summary>Cloud sync & backup</summary>
+  <p id="syncStatus">Your plan is saved on this device.</p>
+  <div class="cloud-grid"><label>Email<input id="email" type="email" placeholder="you@example.com"></label><label>Password<input id="password" type="password" placeholder="At least 6 characters"></label></div>
+  <div class="actions"><button class="primary" id="signIn">Sign in / Create account</button><button class="ghost" id="signOut">Sign out</button><button class="ghost" id="exportBtn">Export backup</button><label class="file-btn">Import backup<input type="file" id="importFile" accept="application/json" hidden></label></div>
+</details>
+<footer>Built for steady progress <span>✦</span></footer>
 </div>
-<dialog id="taskDialog"><form method="dialog" id="taskForm"><div class="section-head"><h3 id="dialogTitle">إضافة مهمة</h3><button class="icon-btn" value="cancel">✕</button></div><input type="hidden" id="taskId"><label>اسم المهمة<input id="taskTitle" required placeholder="مثال: عربي - المحاضرة 1"></label><div class="form-grid"><label>المادة<select id="taskSubject"></select></label><label>التاريخ<input id="taskDate" type="date" min="2026-12-15" max="2027-01-31" required></label><label>المدة بالدقائق<input id="taskDuration" type="number" min="15" step="15" value="120"></label><label>الأولوية<select id="taskPriority"><option value="high">عالية</option><option value="medium" selected>متوسطة</option><option value="low">منخفضة</option></select></label></div><div class="actions"><button class="primary" id="saveTask" value="default">حفظ المهمة</button><button class="ghost" value="cancel">إلغاء</button></div></form></dialog>
-<dialog id="scheduleDialog"><form method="dialog" id="scheduleForm"><div class="section-head"><h3>إضافة موعد</h3><button class="icon-btn" value="cancel">✕</button></div><label>عنوان الموعد<input id="scheduleTitle" required></label><div class="form-grid"><label>التاريخ<input id="scheduleDate" type="date" required></label><label>الوقت<input id="scheduleTime" type="time" required></label><label>المدة بالدقائق<input id="scheduleDuration" type="number" value="120" min="15"></label></div><div class="actions"><button class="primary" value="default">حفظ</button></div></form></dialog>
+<dialog id="taskDialog"><form method="dialog" id="taskForm">
+  <div class="dialog-head"><div><span class="eyebrow">PLAN EDITOR</span><h3 id="dialogTitle">Add a task</h3></div><button class="icon-btn" value="cancel" aria-label="Close">✕</button></div>
+  <input type="hidden" id="taskId">
+  <label>Task title<input id="taskTitle" required placeholder="e.g. English — Lecture 1"></label>
+  <div class="form-grid"><label>Subject<select id="taskSubject"></select></label><label>Due date<input id="taskDate" type="date" min="2026-12-15" max="2027-01-31"></label><label>Duration (minutes)<input id="taskDuration" type="number" min="15" step="15" value="120"></label></div>
+  <div class="actions"><button class="primary" value="default">Save task</button><button class="ghost" id="deleteTask" type="button">Delete</button><button class="ghost" value="cancel">Cancel</button></div>
+</form></dialog>
 <script type="module" src="/app.js"></script>
 </body></html>
