@@ -1,1 +1,1 @@
-{"name":"Study Planner","short_name":"Study","start_url":"/","display":"standalone","background_color":"#090e1b","theme_color":"#0b1020","description":"Your complete personal study plan","dir":"ltr","lang":"en"}
+{"name":"Study Planner","short_name":"Study","start_url":"/","display":"standalone","background_color":"#090e1b","theme_color":"#0b1020","description":"Your complete personal study plan","dir":"ltr","lang":"en","icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
