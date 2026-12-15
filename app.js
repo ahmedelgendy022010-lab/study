@@ -26,15 +26,15 @@ const total=state.tasks.length,done=state.tasks.filter(t=>t.done).length,pct=tot
 $('overallPct').textContent=pct+'%';$('overallRing').style.setProperty('--progress',pct+'%');
 $('todayLine').textContent='Plan period: December 19, 2026 — January 15, 2027';
 $('summary').innerHTML=subjects.map(s=>'<div class="stat"><strong>'+completed(s.id)+'/'+state.tasks.filter(t=>t.subject===s.id).length+'</strong><span>'+s.name+'</span></div>').join('');
-$('filters').style.display=viewMode==='subjects'&&!currentSubject?'flex':'none';
+$('filters').style.display=viewMode==='subjects'&&!currentSubject?'flex':'none';document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===viewMode));
 $('filters').innerHTML=[['all','All subjects'],...subjects.map(s=>[s.id,s.name])].map(([id,name])=>'<button class="filter '+(activeFilter===id?'active':'')+'" data-filter="'+id+'">'+name+'</button>').join('');
 if(currentSubject){
-const s=subjects.find(x=>x.id===currentSubject),tasks=state.tasks.filter(t=>t.subject===currentSubject).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.id.localeCompare(b.id)),count=tasks.length,doneCount=completed(s.id);
+const s=subjects.find(x=>x.id===currentSubject),tasks=state.tasks.filter(t=>t.subject===currentSubject).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||Number(String(a.id).match(/(\\d+)$/)?.[1]||0)-Number(String(b.id).match(/(\\d+)$/)?.[1]||0)),count=tasks.length,doneCount=completed(s.id);
 $('subjectList').innerHTML='<div class="detail-top"><button class="ghost" data-back>← All subjects</button><div class="detail-title"><span class="eyebrow">SUBJECT DETAILS</span><h2>'+s.name+'</h2><p>'+count+' '+s.kind+' · '+s.duration+' minutes each · Target: '+s.target+'</p></div><div class="detail-count"><strong>'+doneCount+'/'+count+'</strong><span>completed</span></div></div><div class="bar detail-bar"><i style="width:'+(count?doneCount/count*100:0)+'%"></i></div><div class="subject-card detail-card"><div class="task-list">'+tasks.map(taskMarkup).join('')+'</div></div>';
 return;
 }
 if(viewMode==='timeline'){
-const dated=state.tasks.filter(t=>t.date).sort((a,b)=>a.date.localeCompare(b.date)||a.subject.localeCompare(b.subject)||a.id.localeCompare(b.id));
+const dated=state.tasks.filter(t=>t.date).sort((a,b)=>a.date.localeCompare(b.date)||a.subject.localeCompare(b.subject)||Number(String(a.id).match(/(\\d+)$/)?.[1]||0)-Number(String(b.id).match(/(\\d+)$/)?.[1]||0));
 const groups={};for(const t of dated)(groups[t.date]??=[]).push(t);
 $('subjectList').innerHTML='<div class="detail-top"><div class="detail-title"><span class="eyebrow">DAY-BY-DAY SCHEDULE</span><h2>December 19 — January 15</h2><p>All planned lectures and lessons, arranged by date.</p></div><div class="detail-count"><strong>'+dated.filter(t=>t.done).length+'/'+dated.length+'</strong><span>completed</span></div></div>'+Object.entries(groups).map(([date,tasks])=>'<section class="date-group"><div class="date-heading"><strong>'+new Intl.DateTimeFormat('en-US',{weekday:'long',month:'long',day:'numeric'}).format(new Date(date+'T12:00:00'))+'</strong><span>'+tasks.filter(t=>t.done).length+'/'+tasks.length+' done</span></div><div class="task-list">'+tasks.map(taskMarkup).join('')+'</div></section>').join('');
 return;
