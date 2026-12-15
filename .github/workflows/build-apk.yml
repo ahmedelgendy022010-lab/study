@@ -24,6 +24,32 @@ jobs:
         run: npm run build
       - name: Generate Android project
         run: npx cap add android
+      - name: Apply custom black and silver launcher icon
+        run: |
+          mkdir -p android/app/src/main/res/drawable android/app/src/main/res/mipmap-anydpi-v26
+          cat > android/app/src/main/res/drawable/ic_launcher_background.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#000000" android:pathData="M0,0h108v108h-108z"/>
+          </vector>
+          EOF
+          cat > android/app/src/main/res/drawable/ic_launcher_foreground.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#242424" android:strokeColor="#BFC3C8" android:strokeWidth="1.4" android:pathData="M28,17 Q28,14 32,14 H72 L85,27 V62 H28 Z"/>
+            <path android:fillColor="#D8DADD" android:pathData="M72,14 V25 Q72,27 75,27 H85 Z"/>
+            <path android:fillColor="#AEB3B9" android:pathData="M36,29h30v2h-30z M36,37h30v2h-30z M36,45h23v2h-23z"/>
+            <path android:fillColor="#F0F1F2" android:strokeColor="#777D85" android:strokeWidth="1" android:pathData="M12,57 Q12,54 16,55 L49,65 Q53,67 54,70 Q55,67 59,65 L92,55 Q96,54 96,58 V83 Q96,87 92,88 L57,97 Q54,98 54,94 Q54,98 50,97 L16,88 Q12,87 12,83 Z"/>
+            <path android:fillColor="#565B62" android:pathData="M12,57 Q12,54 16,55 L51,66 Q53,67 54,70 V94 Q54,98 50,97 L16,88 Q12,87 12,83 Z M96,57 Q96,54 92,55 L57,66 Q55,67 54,70 V94 Q54,98 58,97 L92,88 Q96,87 96,83 Z"/>
+            <path android:fillColor="#D5D8DC" android:pathData="M16,58 L50,68 Q52,69 53,72 V75 Q51,72 48,71 L16,62 Z M92,58 L58,68 Q56,69 55,72 V75 Q57,72 60,71 L92,62 Z"/>
+            <path android:fillColor="#292D32" android:pathData="M51,68 Q54,66 57,68 V96 Q54,98 51,96 Z"/>
+          </vector>
+          EOF
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@drawable/ic_launcher_background"/>
+            <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
       - name: Build debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
